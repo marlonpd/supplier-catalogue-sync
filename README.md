@@ -1,0 +1,70 @@
+# Supplier Catalogue Sync
+
+Imports a supplier catalogue, places orders with a mock supplier, and receives order status updates by webhook. One React page shows products and orders.
+
+Node.js, Express, MongoDB, React. Part A is in [docs/part-a.md](docs/part-a.md).
+
+## Run
+
+Needs Node 22 and Docker.
+
+```bash
+docker compose up -d
+
+cd server
+cp .env.example .env
+npm install
+npm run import
+npm run dev
+```
+
+In another terminal:
+
+```bash
+cd client
+npm install
+npm run dev
+```
+
+Open http://localhost:5173.
+
+## Test
+
+```bash
+cd server
+npm test
+```
+
+## API
+
+| Method | URL                      |
+|--------|--------------------------|
+| GET    | `/api/products?search=`  |
+| GET    | `/api/orders`            |
+| POST   | `/api/orders`            |
+| POST   | `/api/webhooks/supplier` |
+
+```bash
+curl -X POST http://localhost:3000/api/orders \
+  -H "Content-Type: application/json" \
+  -H "Idempotency-Key: order-001" \
+  -d '{"sku": "BLS-1001", "qty": 2}'
+```
+
+## Decisions
+
+- **Import:** matches on SKU (uppercased), so running it twice changes nothing. Bad rows are skipped with a reason. If a SKU appears twice, the first row wins.
+- **Orders:** the order is saved before calling the supplier. Up to 3 attempts, then it is marked `failed`. A unique index on the `Idempotency-Key` stops duplicates, even for requests sent at the same moment.
+- **Webhook:** the signature is checked on the raw body. Repeated `event_id`s are ignored. The secret is in `.env`, not in code.
+- **Database:** Mongo in Docker, so the import script and the API share one database.
+
+## With more time
+
+- Ignore webhook events older than the order's last update.
+- Save the webhook event and order change in one transaction.
+- Retry failed orders in the background instead of while the customer waits.
+- More tests: import rules, idempotency, retries.
+
+## AI tools
+
+I used Claude Code to plan from the brief, write the code, test it, and draft Part A and this README. I reviewed each step and made the decisions above.

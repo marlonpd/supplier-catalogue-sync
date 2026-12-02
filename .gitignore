@@ -1,0 +1,12 @@
+node_modules/
+.env
+dist/
+
+# Local notes, not part of the submission
+*.pdf
+plan.txt
+test.txt
+questions-email.txt
+
+# Browser test output
+.playwright-mcp/
