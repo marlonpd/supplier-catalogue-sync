@@ -1,9 +1,13 @@
-// Turns one CSV row into a product, or explains why the row is invalid.
+// Spreadsheet cells can be numbers or empty, so read every value as text.
+// `?? ''` (not `|| ''`) keeps a stock of 0 instead of treating it as missing.
+const text = (value) => String(value ?? '').trim();
+
+// Turns one catalogue row into a product, or explains why the row is invalid.
 export function parseCatalogueRow(row) {
-  const sku = (row.supplier_sku || '').trim().toUpperCase();
-  const name = (row.name || '').trim();
-  const priceText = (row.price_ex_gst || '').trim();
-  const stockText = (row.stock || '').trim();
+  const sku = text(row.supplier_sku).toUpperCase();
+  const name = text(row.name);
+  const priceText = text(row.price_ex_gst);
+  const stockText = text(row.stock);
 
   if (!sku) return { error: 'missing SKU' };
   if (!name) return { error: 'missing name' };
@@ -23,9 +27,9 @@ export function parseCatalogueRow(row) {
     product: {
       sku,
       name,
-      category: (row.category || '').trim(),
-      brand: (row.brand || '').trim(),
-      uom: (row.uom || '').trim(),
+      category: text(row.category),
+      brand: text(row.brand),
+      uom: text(row.uom),
       price,
       stock,
     },

@@ -58,6 +58,16 @@ curl -X POST http://localhost:3000/api/orders \
 - **Webhook:** the signature is checked on the raw body. Repeated `event_id`s are ignored. The secret is in `.env`, not in code.
 - **Database:** Mongo in Docker, so the import script and the API share one database.
 
+## Update: supplier catalogue file
+
+The supplier sent `supplier_catalogue.xlsx` after I submitted, because it was missing from the brief. The email named a CSV, but the attachment is an Excel file, so the import now reads that file as-is. I had typed my first version of the CSV from Appendix B.
+
+Only the import task (B1) changed:
+
+- `npm run import` reads `data/supplier_catalogue.xlsx` with `read-excel-file`. It replaces `csv-parse`, and I deleted the CSV I typed.
+- In Excel, prices and stock are numbers and empty cells have no value. The row parser now turns every cell into text first. It uses `?? ''`, not `|| ''`, so a stock of `0` (BLS-1003) is kept and not reported as "missing stock".
+- The result is the same as before: 9 products imported and 5 rows skipped (POA price, duplicate BLS-1002, missing SKU, negative stock, missing stock). Running it again still changes nothing.
+
 ## With more time
 
 - Ignore webhook events older than the order's last update.

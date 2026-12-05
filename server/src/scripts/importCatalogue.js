@@ -1,13 +1,14 @@
-import fs from 'node:fs';
 import mongoose from 'mongoose';
-import { parse } from 'csv-parse/sync';
+import { readSheet } from 'read-excel-file/node';
 import { connectDb } from '../db.js';
 import { Product } from '../models/Product.js';
 import { parseCatalogueRow } from '../services/catalogueRow.js';
 
-const file = process.argv[2] || '../data/supplier_catalogue.csv';
+const file = process.argv[2] || '../data/supplier_catalogue.xlsx';
 
-const rows = parse(fs.readFileSync(file), { columns: true, skip_empty_lines: true });
+// First sheet: row 1 is the header, the rest are products.
+const [header, ...dataRows] = await readSheet(file);
+const rows = dataRows.map((cells) => Object.fromEntries(header.map((column, i) => [column, cells[i]])));
 
 const report = { created: 0, updated: 0, unchanged: 0, skipped: [] };
 const seenSkus = new Set();
@@ -16,6 +17,7 @@ await connectDb();
 
 for (const [index, row] of rows.entries()) {
   const line = index + 2; // +1 for the header, +1 because lines start at 1
+  if (Object.values(row).every((value) => value === null || value === '')) continue; // blank row
   const { product, error } = parseCatalogueRow(row);
 
   if (error) {
